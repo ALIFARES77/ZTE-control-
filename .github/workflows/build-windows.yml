@@ -29,16 +29,20 @@ jobs:
           }
 
           $destination = "$env:RUNNER_TEMP\zte-source"
-          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $destination -Force
 
-          $project = Get-ChildItem -Path $destination -Recurse -Filter '*.csproj' |
+          Expand-Archive -LiteralPath $archive.FullName `
+            -DestinationPath $destination -Force
+
+          $project = Get-ChildItem -Path $destination `
+            -Recurse -Filter '*.csproj' |
             Select-Object -First 1
 
           if (-not $project) {
             throw "No C# project file was found."
           }
 
-          "PROJECT_FILE=$($project.FullName)" | Out-File $env:GITHUB_ENV -Append
+          "PROJECT_FILE=$($project.FullName)" |
+            Out-File $env:GITHUB_ENV -Append
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
@@ -46,7 +50,10 @@ jobs:
       - name: Build application
         shell: pwsh
         run: |
-          msbuild "$env:PROJECT_FILE" /m /p:Configuration=Release /verbosity:minimal
+          msbuild "$env:PROJECT_FILE" /m `
+            /p:Configuration=Release `
+            /p:RootNamespace=ZTE_Control `
+            /verbosity:minimal
 
       - name: Collect EXE files
         shell: pwsh
@@ -58,7 +65,9 @@ jobs:
             throw "Build output folder was not found."
           }
 
-          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          New-Item -ItemType Directory -Path dist -Force |
+            Out-Null
+
           Copy-Item "$output\*" dist -Recurse -Force
 
           if (-not (Get-ChildItem dist -Filter '*.exe' -Recurse)) {
